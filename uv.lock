@@ -16,11 +16,15 @@ name = "brew-map"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "networkx" },
     { name = "pyvis" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "pyvis", specifier = ">=0.3.2" }]
+requires-dist = [
+    { name = "networkx", specifier = ">=2.8.0" },
+    { name = "pyvis", specifier = ">=0.3.2" },
+]
 
 [[package]]
 name = "colorama"

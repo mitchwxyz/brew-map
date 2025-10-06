@@ -1,9 +1,13 @@
 [project]
 name = "brew-map"
 version = "0.1.0"
-description = "Create PyVis network graph of brew formluas"
+description = "Create PyVis network graph of brew formulas"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "pyvis>=0.3.2",
+    "networkx>=2.8.0",
 ]
+
+[project.scripts]
+brew-map = "main:main"
