@@ -4,6 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 py-modules = ["main"]
+packages = ["brew_map"]
+
+[tool.setuptools.package-data]
+brew_map = ["explorer.html"]
 
 [project]
 name = "brew-map"
@@ -12,7 +16,7 @@ description = "Create PyVis network graph of brew formulas"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "pyvis>=0.3.2",
+    "pyvis==0.3.2",
     "networkx>=2.8.0",
 ]
 

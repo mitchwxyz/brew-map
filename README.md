@@ -1,21 +1,32 @@
 # Brew Map
 
-Brew Map is a Python script that visualizes your installed Homebrew dependencies and generates an interactive network graph.
+Explore installed Homebrew formulas in a single offline HTML file. Brew Map reads your installation; it never removes or changes packages.
 
-## How it works
+## Run
 
-The script runs the `brew deps --installed --formula` command to get a list of all your installed Homebrew formulas and their dependencies. It then uses the `networkx` and `pyvis` libraries to create a network graph of these dependencies.
+From the repository with Homebrew and [uv](https://docs.astral.sh/uv/) installed (Python 3.13+):
 
-## Usage
-
-`brew-map`
-```
-optional arguments:
-  -h, --help             Show this help message and exit
-  -o, --output OUTPUT    Output HTML file path (default: ~/Desktop/brew_deps_map.html)
-      --no-open          Don't automatically open the generated HTML file
+```sh
+uv run brew-map
+uv run brew-map --no-open -o ~/my-map.html
 ```
 
-## Output
+By default Brew Map writes `~/Desktop/brew_deps_map.html` and opens it in your browser. Rerun to refresh the snapshot. The file includes your formula names and disk usage, so review it before sharing.
 
-The script will generate an HTML file named `brew_deps_map.html` on your desktop (or custom location). Open this file in your web browser to see the interactive dependency graph. Each formula is a node, and an edge from formula A to formula B means that A depends on B. You can hover over the nodes to see their names, drag them around to explore the graph, and zoom in/out to navigate the visualization.
+## Explore
+
+- **Click a formula** to keep it and its direct and indirect dependencies in color. Everything else turns gray without moving the graph. Arrows point to direct dependencies.
+- **Click empty space or press Escape** to restore all colors. Drag to rearrange and scroll to zoom.
+- **Shift-click** to highlight formulas that depend on the selected formula instead. This is not a guarantee that removal is safe.
+- Hover for size, dependency counts, and an installation path when available. With the map focused, use Left and Right to cycle through formulas alphabetically (hold Shift for dependents).
+- Orange review candidates are dependency leaves reported by `brew leaves --installed-as-dependency` with no incoming formula edges that aren't marked requested. External scripts might still use them.
+
+Green indicates formulas Homebrew marks as installed on request, blue other dependencies, and orange review candidates. Sizes come from `du -sk` across all installed versions in each Cellar directory, excluding other formulas' sizes.
+
+The graph uses `brew deps --installed --formula --direct` and includes only installed formulas. Declared dependencies can differ from runtime links. Casks are not graphed, although Homebrew considers them when identifying leaves.
+
+## Test
+
+```sh
+uv run python -m unittest
+```
