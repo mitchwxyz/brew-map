@@ -64,22 +64,8 @@ def parse_deps(output: str) -> dict[str, list[str]]:
         if not line:
             continue
 
-        # Handle different brew deps output formats
-        if ": " in line:
-            formula, deps_str = line.split(": ", 1)
-        else:
-            formula = line
-            deps_str = ""
-
-        formula = formula.strip()
-
-        # Parse dependencies
-        deps = []
-        if deps_str:
-            # Split by spaces and filter out empty strings
-            deps = [dep.strip() for dep in deps_str.split() if dep.strip()]
-
-        dependencies[formula] = deps
+        formula, _, deps_str = line.partition(":")
+        dependencies[formula.strip()] = deps_str.split()
 
     return dependencies
 
@@ -167,20 +153,17 @@ def save_and_open_output(
         net: PyVis Network object
         output_path: Path to save the HTML file
     """
-    # TODO Handle file extension
-    try:
-        net.save_graph(str(output_path))
-        print(f"✓ Network graph saved to: {output_path}")
-    except Exception as e:
-        print(f"✗ Failed to save output: {e}")
-        return
+    if output_path.suffix != ".html":
+        raise RuntimeError("Output path must end in .html")
+    net.save_graph(str(output_path))
+    print(f"✓ Network graph saved to: {output_path}")
 
-    if not open_in_browser:
+    if open_in_browser:
         try:
             print("✓ Opening in default browser...")
             import webbrowser
 
-            webbrowser.open(f"file://{output_path.absolute()}")
+            webbrowser.open(output_path.as_uri())
         except Exception as e:
             print(f"✗ Failed to open output: {e}")
 
@@ -211,8 +194,6 @@ def main() -> int:
         help="Don't automatically open the generated HTML file",
     )
 
-    parser.add_argument(action="store_true", help="Enable verbose output")
-
     args = parser.parse_args()
 
     print("🚀 Generating Brew Map...")
@@ -241,7 +222,7 @@ def main() -> int:
         output_path = Path(args.output).expanduser().resolve()
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
-        save_and_open_output(net, output_path, args.no_open)
+        save_and_open_output(net, output_path, not args.no_open)
 
         print("✅ Brew Map completed successfully!")
         return 0
