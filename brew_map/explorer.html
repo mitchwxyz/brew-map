@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brew Map · Dependency explorer</title>
+<style>{% include 'lib/vis-9.1.2/vis-network.css' %}</style>
+<script>{% include 'lib/vis-9.1.2/vis-network.min.js' %}</script>
+<style>
+body {margin:0;background:#f3f7f8;font:14px system-ui;color:#172e38}
+#map {height:100dvh;overflow:hidden}
+#status {position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:85vw;background:#fffffff0;padding:6px 12px;border-radius:12px;text-align:center;pointer-events:none}
+div.vis-tooltip {white-space:pre-line;max-width: min(400px,80vw);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div id="map" tabindex="0" role="application" aria-label="Dependency map. Use left and right arrows to select a formula, Shift for reverse dependencies, Escape to reset."></div>
+<output id="status"></output>
+<script>
+const formulas = {{ nodes | tojson }};
+const links = {{ edges | tojson }};
+const colors = {Requested:'#087764', Dependency:'#3874c5', Review:'#c56b12'};
+formulas.sort((a,b) => a.id.localeCompare(b.id));
+const byName = new Map(formulas.map(f => [f.id,f]));
+const map = document.querySelector('#map');
+const caption = document.querySelector('#status');
+const legend = 'Green: requested · Blue: dependency · Orange: review';
+caption.textContent = legend;
+function tooltip(f) {
+  const size = f.kib == null ? 'Size unknown' : f.kib < 1024 ? `${f.kib} KiB` : `${(f.kib/1024).toFixed(1)} MiB`;
+  const text = document.createElement('span');
+  text.textContent = `${f.id} · ${f.kind} · ${size}\n${f.direct.length} direct / ${f.dependencies.length} total dependencies · ${f.affected.length} dependents`;
+  if (f.reason.length > 1) text.textContent += `\n${f.reason.join(' → ')}`;
+  return text;
+}
+const nodes = new vis.DataSet(formulas.map(f => ({id:f.id,label:f.id,title:tooltip(f),color:colors[f.kind]})));
+const edges = new vis.DataSet(links.map((e,id) => ({id,from:e.from,to:e.to})));
+const network = new vis.Network(map, {nodes,edges}, {
+  nodes:{shape:'dot',size:12,chosen:false,font:{size:15,color:'#172e38',strokeWidth:4,strokeColor:'#f3f7f8'}},
+  edges:{arrows:'to',color:'#91a6b1',smooth:false,chosen:false},
+  physics:{stabilization:{iterations:180},barnesHut:{springLength:145}},
+  layout:{randomSeed:8},interaction:{hover:true,selectConnectedEdges:false}
+});
+// Style changes must not restart the layout or move dragged nodes.
+network.once('stabilized', () => network.setOptions({physics:false}));
+let selected;
+function highlight(f, reverse=false) {
+  selected = f;
+  const active = new Set(f ? [f.id,...(reverse ? f.affected : f.dependencies)] : []);
+  nodes.update(formulas.map(item => {
+    const muted = f && !active.has(item.id);
+    return {id:item.id, color:muted ? '#ced5d8' : colors[item.kind],
+      size:item===f ? 18 : 12, font:{color:muted ? '#89969b' : '#172e38'}};
+  }));
+  edges.update(links.map((e,id) => {
+    const related = active.has(e.from) && active.has(e.to);
+    return {id, color:related ? '#355f72' : f ? '#dce2e4' : '#91a6b1', width:related ? 2 : 1};
+  }));
+  caption.textContent = f ? `${f.id} · ${active.size-1} ${reverse ? 'dependents' : 'dependencies'} · Esc to reset` : legend;
+}
+network.on('click', e => highlight(byName.get(e.nodes[0]), e.event.srcEvent.shiftKey));
+map.addEventListener('keydown', e => {
+  if (e.key==='Escape') highlight();
+  if (e.key!=='ArrowLeft' && e.key!=='ArrowRight') return;
+  e.preventDefault();
+  const step = e.key==='ArrowRight' ? 1 : -1;
+  const index = selected ? formulas.indexOf(selected) : step===1 ? -1 : 0;
+  highlight(formulas[(index+step+formulas.length)%formulas.length],e.shiftKey);
+});
+</script>
+</body>
+</html>
